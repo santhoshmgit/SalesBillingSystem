@@ -1,0 +1,42 @@
+@model SalesBillingSystem.Models.ViewModels.InvoiceListViewModel
+@{
+    ViewData["Title"] = "Invoices";
+}
+
+<div class="page-heading">
+    <div><p class="eyebrow">SALES</p><h1>Invoices</h1><p class="text-secondary mb-0">Search and review draft, issued, and cancelled invoices.</p></div>
+    <a asp-action="Create" class="btn btn-primary">Create draft</a>
+</div>
+<form method="get" class="filter-bar filter-bar-wide">
+    <input asp-for="Search" class="form-control" placeholder="Invoice number or customer" />
+    <select asp-for="Status" asp-items="Model.Statuses" class="form-select"></select>
+    <input asp-for="FromDate" type="date" class="form-control" aria-label="From date" />
+    <input asp-for="ToDate" type="date" class="form-control" aria-label="To date" />
+    <button class="btn btn-outline-primary">Filter</button>
+</form>
+<section class="panel">
+    @if (Model.Invoices.Count == 0)
+    {
+        <div class="empty-state"><p>No invoices match these filters.</p><a asp-action="Create" class="btn btn-sm btn-primary">Create a draft invoice</a></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th>Status</th><th class="text-end">Total (INR)</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var invoice in Model.Invoices)
+                {
+                    <tr>
+                        <td class="fw-semibold">@invoice.InvoiceNumber</td><td>@invoice.CustomerNameSnapshot</td>
+                        <td>@invoice.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy")</td>
+                        <td><span class="status-badge status-@invoice.Status.ToString().ToLowerInvariant()">@invoice.Status</span></td>
+                        <td class="text-end">@invoice.GrandTotal.ToString("N2")</td>
+                        <td class="text-end"><a asp-action="Details" asp-route-id="@invoice.InvoiceId" class="btn btn-sm btn-outline-primary">Open</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

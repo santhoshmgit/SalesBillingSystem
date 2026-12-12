@@ -1,0 +1,84 @@
+@model SalesBillingSystem.Models.ViewModels.InvoiceCreateViewModel
+@{
+    var editing = ViewData["InvoiceNumber"] is string;
+    ViewData["Title"] = editing ? "Edit draft" : "Create draft";
+}
+
+<div class="page-heading"><div><p class="eyebrow">INVOICE WORKSPACE</p><h1>@ViewData["Title"]</h1><p class="text-secondary mb-0">@(editing ? $"Invoice {ViewData["InvoiceNumber"]}" : "Choose a customer and add one or more products.")</p></div></div>
+<section class="panel form-panel">
+    <form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@Context.Request.RouteValues["id"]" method="post" id="invoice-form">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div class="mb-4">
+            <label asp-for="CustomerId" class="form-label">Customer *</label>
+            <select asp-for="CustomerId" asp-items="Model.Customers" class="form-select"><option value="0">Choose a customer</option></select>
+            <span asp-validation-for="CustomerId" class="text-danger"></span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h5 mb-0">Products</h2>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="add-invoice-line">Add product</button>
+        </div>
+        <div id="invoice-lines">
+            @for (var index = 0; index < Model.Items.Count; index++)
+            {
+                <div class="invoice-line row g-2 align-items-start mb-2">
+                    <div class="col-md-8">
+                        <label class="form-label" for="Items_@(index)__ProductId">Product</label>
+                        <select name="Items[@index].ProductId" id="Items_@(index)__ProductId" class="form-select">
+                            <option value="0">Choose a product</option>
+                            @foreach (var product in Model.Products)
+                            {
+                                <option value="@product.Value" selected="@(product.Value == Model.Items[index].ProductId.ToString())">@product.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="Items_@(index)__Quantity">Quantity</label>
+                        <input name="Items[@index].Quantity" id="Items_@(index)__Quantity" value="@Model.Items[index].Quantity" type="number" min="1" class="form-control" />
+                    </div>
+                    <div class="col-md-1 line-remove-wrap"><button type="button" class="btn btn-outline-secondary remove-invoice-line" aria-label="Remove product line">×</button></div>
+                </div>
+            }
+        </div>
+        <template id="invoice-product-options">
+            <option value="0">Choose a product</option>
+            @foreach (var product in Model.Products)
+            {
+                <option value="@product.Value">@product.Text</option>
+            }
+        </template>
+        <p class="form-hint mt-3">Prices and GST are calculated from the product catalogue and saved with this draft. Stock changes only when the invoice is issued.</p>
+        <div class="form-actions"><a asp-action="Index" class="btn btn-outline-secondary">Back</a><button type="submit" class="btn btn-primary">Save draft</button></div>
+    </form>
+</section>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const lines = document.getElementById("invoice-lines");
+            const options = document.getElementById("invoice-product-options").innerHTML;
+            const reindex = function () {
+                lines.querySelectorAll(".invoice-line").forEach(function (row, index) {
+                    row.querySelector("select").name = `Items[${index}].ProductId`;
+                    row.querySelector("select").id = `Items_${index}__ProductId`;
+                    row.querySelector("label[for^='Items_']").htmlFor = `Items_${index}__ProductId`;
+                    row.querySelector("input").name = `Items[${index}].Quantity`;
+                    row.querySelector("input").id = `Items_${index}__Quantity`;
+                    row.querySelectorAll("label[for^='Items_']")[1].htmlFor = `Items_${index}__Quantity`;
+                });
+            };
+            document.getElementById("add-invoice-line").addEventListener("click", function () {
+                const row = document.createElement("div");
+                row.className = "invoice-line row g-2 align-items-start mb-2";
+                row.innerHTML = `<div class="col-md-8"><label class="form-label">Product</label><select class="form-select">${options}</select></div><div class="col-md-3"><label class="form-label">Quantity</label><input value="1" type="number" min="1" class="form-control" /></div><div class="col-md-1 line-remove-wrap"><button type="button" class="btn btn-outline-secondary remove-invoice-line" aria-label="Remove product line">×</button></div>`;
+                lines.appendChild(row);
+                reindex();
+            });
+            lines.addEventListener("click", function (event) {
+                if (event.target.closest(".remove-invoice-line") && lines.querySelectorAll(".invoice-line").length > 1) {
+                    event.target.closest(".invoice-line").remove();
+                    reindex();
+                }
+            });
+        });
+    </script>
+}

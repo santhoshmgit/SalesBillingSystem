@@ -1,0 +1,20 @@
+@model SalesBillingSystem.Models.ViewModels.CreateUserViewModel
+@using SalesBillingSystem.Models
+@{
+    ViewData["Title"] = "Add user";
+}
+
+<div class="page-heading"><div><p class="eyebrow">ACCESS MANAGEMENT</p><h1>Add user</h1></div></div>
+<section class="panel form-panel">
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="DisplayName" class="form-label">Display name *</label><input asp-for="DisplayName" class="form-control" /><span asp-validation-for="DisplayName" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="Email" class="form-label">Email *</label><input asp-for="Email" class="form-control" autocomplete="username" /><span asp-validation-for="Email" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="Password" class="form-label">Temporary password *</label><input asp-for="Password" class="form-control" autocomplete="new-password" /><span asp-validation-for="Password" class="text-danger"></span><small class="form-text">At least 12 characters with uppercase, lowercase, number, and symbol.</small></div>
+            <div class="col-md-6"><label asp-for="Role" class="form-label">Role *</label><select asp-for="Role" class="form-select"><option value="@Roles.SalesClerk">Sales Clerk</option><option value="@Roles.Administrator">Administrator</option></select><span asp-validation-for="Role" class="text-danger"></span></div>
+        </div>
+        <div class="form-actions"><a asp-action="Index" class="btn btn-outline-secondary">Back</a><button type="submit" class="btn btn-primary">Create user</button></div>
+    </form>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

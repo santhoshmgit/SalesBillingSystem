@@ -1,0 +1,91 @@
+@model SalesBillingSystem.Models.ViewModels.InvoiceDetailsViewModel
+@using SalesBillingSystem.Models
+@{
+    ViewData["Title"] = "Invoice " + Model.Invoice.InvoiceNumber;
+    var invoice = Model.Invoice;
+}
+
+<div class="page-heading no-print">
+    <div><p class="eyebrow">INVOICE</p><h1>@invoice.InvoiceNumber</h1><span class="status-badge status-@invoice.Status.ToString().ToLowerInvariant()">@invoice.Status</span></div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+        <button type="button" class="btn btn-outline-primary" onclick="window.print()">Print</button>
+        @if (invoice.Status == InvoiceStatus.Draft)
+        {
+            <a asp-action="Edit" asp-route-id="@invoice.InvoiceId" class="btn btn-outline-primary">Edit draft</a>
+            <form asp-action="Issue" asp-route-id="@invoice.InvoiceId" method="post"><button class="btn btn-primary">Issue invoice</button></form>
+        }
+    </div>
+</div>
+
+<article class="invoice-paper">
+    <div class="invoice-paper-header">
+        <div><p class="eyebrow">SALES &amp; BILLING</p><h2>Invoice</h2><p class="mb-0">@invoice.InvoiceNumber</p></div>
+        <div class="text-end"><span class="status-badge status-@invoice.Status.ToString().ToLowerInvariant()">@invoice.Status</span><p class="mt-2 mb-0">Created @invoice.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy")</p>@if (invoice.IssuedAtUtc.HasValue) { <p class="mb-0">Issued @invoice.IssuedAtUtc.Value.ToLocalTime().ToString("dd MMM yyyy")</p> }</div>
+    </div>
+    <div class="invoice-customer"><span class="eyebrow">BILL TO</span><h3>@invoice.CustomerNameSnapshot</h3><p class="mb-0">@(invoice.BillingAddressSnapshot ?? "—")</p>@if (!string.IsNullOrWhiteSpace(invoice.CustomerGstinSnapshot)) { <p class="small mb-0">GSTIN: @invoice.CustomerGstinSnapshot</p> }</div>
+    <div class="table-responsive">
+        <table class="table invoice-table">
+            <thead><tr><th>Product</th><th class="text-end">Qty</th><th class="text-end">Unit price</th><th class="text-end">GST</th><th class="text-end">GST amount</th><th class="text-end">Line total</th></tr></thead>
+            <tbody>
+            @foreach (var item in invoice.Items)
+            {
+                <tr><td><strong>@item.ProductNameSnapshot</strong><div class="small text-secondary">@item.SkuSnapshot</div></td><td class="text-end">@item.Quantity</td><td class="text-end">@item.UnitPrice.ToString("N2")</td><td class="text-end">@item.GstRate%</td><td class="text-end">@item.GstAmount.ToString("N2")</td><td class="text-end">@item.LineTotal.ToString("N2")</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="invoice-totals">
+        <div><span>Subtotal</span><strong>INR @invoice.Subtotal.ToString("N2")</strong></div>
+        <div><span>GST</span><strong>INR @invoice.GstTotal.ToString("N2")</strong></div>
+        <div class="grand-total"><span>Total</span><strong>INR @invoice.GrandTotal.ToString("N2")</strong></div>
+        <div><span>Paid</span><strong>INR @Model.Paid.ToString("N2")</strong></div>
+        <div><span>Outstanding</span><strong>INR @Model.Outstanding.ToString("N2")</strong></div>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(invoice.CancellationReason))
+    {
+        <div class="alert alert-secondary mt-4 mb-0"><strong>Cancellation reason:</strong> @invoice.CancellationReason</div>
+    }
+    @if (invoice.Payments.Count > 0)
+    {
+        <div class="mt-5">
+            <h3 class="h6">Payments</h3>
+            <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="text-end">Amount (INR)</th></tr></thead><tbody>
+            @foreach (var payment in invoice.Payments.OrderBy(item => item.PaidAtUtc))
+            {
+                <tr><td>@payment.PaidAtUtc.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td><td>@(payment.Method switch { PaymentMethod.Upi => "UPI", PaymentMethod.BankTransfer => "Bank Transfer", _ => payment.Method.ToString() })</td><td>@(payment.Reference ?? "—")</td><td class="text-end">@payment.Amount.ToString("N2")</td></tr>
+            }
+            </tbody></table></div>
+        </div>
+    }
+</article>
+
+@if (invoice.Status == InvoiceStatus.Issued && Model.Paid < invoice.GrandTotal)
+{
+    <section class="panel mt-4 no-print">
+        <div class="panel-heading"><div><h2 class="h5 mb-1">Payment</h2><p class="text-secondary mb-0">Outstanding: INR @Model.Outstanding.ToString("N2")</p></div>
+            <a asp-controller="Payments" asp-action="Create" asp-route-invoiceId="@invoice.InvoiceId" class="btn btn-primary">Record payment</a>
+        </div>
+    </section>
+}
+@if (invoice.Status != InvoiceStatus.Cancelled)
+{
+    <section class="panel mt-4 no-print">
+        <h2 class="h6">Cancel invoice</h2>
+        @if (invoice.Status == InvoiceStatus.Issued && Model.Paid > 0)
+        {
+            <p class="text-secondary mb-0">This invoice has payments. Resolve them outside the system before cancellation; cancellation is currently blocked.</p>
+        }
+        else
+        {
+            <form asp-action="Cancel" asp-route-id="@invoice.InvoiceId" method="post" class="d-flex gap-2">
+                <input name="reason" class="form-control" maxlength="300" required placeholder="Reason for cancellation" />
+                <button class="btn btn-outline-danger">Cancel invoice</button>
+            </form>
+            @if (invoice.Status == InvoiceStatus.Issued)
+            {
+                <p class="form-hint mt-2 mb-0">Stock will be restored as part of cancellation.</p>
+            }
+        }
+    </section>
+}

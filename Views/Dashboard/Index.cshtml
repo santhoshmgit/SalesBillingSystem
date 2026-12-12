@@ -1,0 +1,52 @@
+@model SalesBillingSystem.Models.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">OVERVIEW</p>
+        <h1>Dashboard</h1>
+        <p class="text-secondary mb-0">A quick view of your customers, stock, and invoices.</p>
+    </div>
+    <a asp-controller="Invoices" asp-action="Create" class="btn btn-primary">Create invoice</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="metric-card"><span>Active customers</span><strong>@Model.ActiveCustomers</strong><a asp-controller="Customers" asp-action="Index">View customers</a></div></div>
+    <div class="col-6 col-xl-3"><div class="metric-card"><span>Active products</span><strong>@Model.ActiveProducts</strong><a asp-controller="Products" asp-action="Index">View products</a></div></div>
+    <div class="col-6 col-xl-3"><div class="metric-card"><span>Draft invoices</span><strong>@Model.DraftInvoices</strong><a asp-controller="Invoices" asp-action="Index" asp-route-status="Draft">Review drafts</a></div></div>
+    <div class="col-6 col-xl-3"><div class="metric-card"><span>Issued invoices</span><strong>@Model.IssuedInvoices</strong><a asp-controller="Invoices" asp-action="Index" asp-route-status="Issued">Review issued</a></div></div>
+    <div class="col-6 col-xl-3"><div class="metric-card"><span>Outstanding balance</span><strong>@Model.OutstandingBalance.ToString("N2")</strong><small>INR · issued invoices</small></div></div>
+</div>
+
+<section class="panel">
+    <div class="panel-heading">
+        <div><h2 class="h5 mb-1">Recent invoices</h2><p class="text-secondary small mb-0">Latest activity across the system.</p></div>
+        <a asp-controller="Invoices" asp-action="Index" class="btn btn-sm btn-outline-primary">All invoices</a>
+    </div>
+    @if (Model.RecentInvoices.Count == 0)
+    {
+        <div class="empty-state py-5"><p class="mb-0">No invoices yet. Create your first invoice when you are ready.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th>Status</th><th class="text-end">Total (INR)</th></tr></thead>
+                <tbody>
+                @foreach (var invoice in Model.RecentInvoices)
+                {
+                    <tr>
+                        <td><a asp-controller="Invoices" asp-action="Details" asp-route-id="@invoice.InvoiceId" class="fw-semibold">@invoice.InvoiceNumber</a></td>
+                        <td>@invoice.CustomerNameSnapshot</td>
+                        <td>@invoice.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy")</td>
+                        <td><span class="status-badge status-@invoice.Status.ToString().ToLowerInvariant()">@invoice.Status</span></td>
+                        <td class="text-end">@invoice.GrandTotal.ToString("N2")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
